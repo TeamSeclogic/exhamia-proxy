@@ -1,0 +1,12 @@
+node_modules/
+.wrangler/
+
+# Your private settings with your real database address (npm run dev:local / deploy:local). Never commit.
+wrangler.local.jsonc
+wrangler.*.local.jsonc
+
+# Wrangler's local-override files, in case you use them. They can hold addresses or keys.
+.dev.vars
+.dev.vars.*
+.env
+.env.*

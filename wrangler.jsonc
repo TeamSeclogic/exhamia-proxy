@@ -1,0 +1,149 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+
+  // ---------------------------------------------------------------------------
+  // Worker
+  // ---------------------------------------------------------------------------
+
+  // Name of the Worker. Also part of your free address: https://<name>.<your-subdomain>.workers.dev
+  // Lowercase letters, numbers and dashes only.
+  "name": "exhamia-proxy",
+
+  "main": "src/index.js",
+  "compatibility_date": "2026-10-01",
+
+  // Logs in the Cloudflare dashboard: only the Worker's own lines (blocked requests, database errors, alerts),
+  // not a record of every request, whose full URLs would include APEX session IDs. "npm run tail" still shows
+  // every request live. To store every request too, set "invocation_logs" to true (see README, Security notes).
+  "observability": {
+    "enabled": true,
+    "logs": { "invocation_logs": false }
+  },
+
+  // Local testing ("npx wrangler dev") runs at http://localhost:8799. "host" must match "port": without it,
+  // once you add a custom domain below, local testing would act as if it were your real domain and break.
+  // To use another port, change both numbers.
+  "dev": { "port": 8799, "host": "localhost:8799" },
+
+  // ---------------------------------------------------------------------------
+  // Custom domain (optional)
+  // ---------------------------------------------------------------------------
+
+  // Serve from a custom domain (uncomment and set to a hostname in a zone on your Cloudflare account).
+  // "routes": [{ "pattern": "ords.example.com", "custom_domain": true }],
+
+  // Switch off the free https://<name>.<your-subdomain>.workers.dev address once your custom domain works,
+  // so there's only one way in: Cloudflare security rules (WAF, rate limiting, Access) don't cover workers.dev.
+  // "preview_urls" are workers.dev addresses for each uploaded version (<version>-<name>.<subdomain>.workers.dev):
+  // switch them off too, or each one is another way in. Uncomment both lines together.
+  // "workers_dev": false,
+  // "preview_urls": false,
+
+  // ---------------------------------------------------------------------------
+  // Settings
+  // ---------------------------------------------------------------------------
+
+  "vars": {
+    // REQUIRED. Your Oracle database's ORDS hostname: the part between "https://" and the next "/" of
+    // your APEX/ORDS address, e.g. "abc123-mydb.adb.eu-frankfurt-1.oraclecloudapps.com".
+    // NOT your own domain. While empty, the Worker just shows "This site isn't set up yet".
+    "ORIGIN_HOST": "g12d46190170b6c-exhamia.adb.eu-frankfurt-1.oraclecloudapps.com",
+
+    // Where visitors go when they open just "/" (the bare domain):
+    //   "/ords/"              -> the ORDS landing page (won't work if "/ords/_" is in BLOCK_PATHS)
+    //   "/ords/r/myworkspace/myapp/home" -> straight to your APEX app (recommended once you know its address)
+    //   "https://example.com" -> any other website
+    //   ""                    -> no redirect; "/" is passed to the database like any other path
+    "ROOT_REDIRECT": "/ords/",
+
+    // Optional. Short addresses that send visitors to a longer one, e.g. yourdomain.com/login -> your app's
+    // sign-in page. Each line is "short address": "where it goes" (a path like ROOT_REDIRECT's, or a full
+    // https:// address). Letter case and a trailing slash don't matter. The bare address "/" is set by
+    // ROOT_REDIRECT above, not here. Nothing is added until you uncomment lines. See README, "Short addresses".
+    "REDIRECTS": {
+      // "/login":   "/ords/r/myworkspace/myapp/login",
+      // "/help":    "/ords/r/myworkspace/myapp/help",
+      // "/contact": "/ords/r/myworkspace/myapp/contact-us",
+    },
+
+    // Rewrite Oracle-hostname links inside pages (HTML, JSON, JavaScript, CSS, XML) to your domain, in
+    // every encoding APEX uses, e.g. App Builder's "Run Application" button. Redirects are always
+    // rewritten and cookies kept on your domain regardless. Set to false to pass page content through untouched.
+    "REWRITE_PAGE_LINKS": true,
+
+    // Load APEX's own CSS/JS/fonts/images from Oracle's free CDN (static.oracle.com) instead of
+    // through this Worker. Saves most requests against Cloudflare's daily limit and follows APEX
+    // upgrades automatically. Set to false to serve everything through the Worker.
+    "USE_ORACLE_CDN": true,
+
+    // What people opening a page see while your database can't be reached (e.g. an Always Free database that
+    // has stopped itself): a "Temporarily unavailable" page that retries every 30 seconds, instead of a bare
+    // "Bad gateway". true = the standard message; your own text (e.g. "Back at 9am") replaces it; false = off.
+    "ERROR_PAGE": true,
+
+    // Maintenance mode, e.g. while you upgrade APEX: everyone sees a "Down for maintenance" page and your
+    // database isn't contacted. true = the standard message; your own text (e.g. "Upgrading APEX, back by 3pm")
+    // replaces it; false = off (normal). See README, "Maintenance mode".
+    "MAINTENANCE": false,
+
+    // Optional. Who still gets in during maintenance, to check the site before reopening it: IP addresses or
+    // ranges, e.g. "203.0.113.7" or "2001:db8:1234:5678::/64". Put your real ones in wrangler.local.jsonc.
+    // "MAINTENANCE_ALLOW_IPS": [],
+
+    // Optional. Get a push notification (via ntfy, https://ntfy.sh) when your database stops answering: at most
+    // one every 10 minutes. See README, "Getting a notification". Anyone who knows the topic name can read its
+    // messages, so NEVER fill it in here (this file is public): put it in wrangler.local.jsonc.
+    // "ALERT_NTFY": "",
+
+    // Paths that return "Not found" on your domain, to keep admin tools off it. They still work on your
+    // database's own oraclecloudapps.com address. "*" matches any one part of the path (e.g. a schema name).
+    // Nothing is blocked until you uncomment entries: delete the "//" at the start of each line you want.
+    // Recommended: uncomment them all, then use App Builder on your oraclecloudapps.com address.
+    "BLOCK_PATHS": [
+      // "/ords/r/apex",        // App Builder, workspace & admin sign-in (also blocks classic f?p= URLs of APEX's own apps)
+      // "/ords/apex",          // shortcut to workspace sign-in
+      // "/ords/apex_admin",    // shortcut to instance administration sign-in
+      // "/ords/sql-developer", // Database Actions
+      // "/ords/*/_sdw",        // Database Actions, per schema
+      // "/ords/_",             // ORDS landing page and database API
+      // "/ords/*/_",           // per-schema REST-enabled SQL and database API
+      // "/ords/*/sign-in",     // per-schema sign-in with database username and password
+      // "/ords/*/soda",        // SODA document API (accepts database passwords, e.g. ADMIN's)
+      // "/adb",                // Autonomous Database sign-in used by Graph Studio and other tools
+      // "/graphstudio",        // Graph Studio
+      // "/oml",                // Oracle Machine Learning notebooks
+      // "/omlusers",           // Oracle Machine Learning user administration
+    ],
+
+    // Only serve these apps and APIs on your domain; everything else returns "Not found". Empty = everything
+    // is served (apart from BLOCK_PATHS). For each APEX app, list BOTH its address and its number (shown in
+    // App Builder next to the app's name), because its files use the number. APEX's own files (/i/) and the
+    // shared addresses APEX pages use for submits and AJAX are allowed automatically, for these apps only.
+    "ALLOW_PATHS": [
+      // "/ords/r/myworkspace/myapp",  // the app's pages
+      // "/ords/r/myworkspace/100",    // the same app's files (its number)
+      // "/ords/hr/api",               // a REST API, if your app or others use one
+    ],
+
+    // Optional. A password the Worker sends to your database (in an "X-Proxy-Secret" header) with every request,
+    // so your APEX apps can refuse anyone going straight to the oraclecloudapps.com address. See README,
+    // "Making the proxy the only way in". NEVER fill it in here: this file is public. Use wrangler.local.jsonc.
+    // "ORIGIN_SECRET": "",
+
+    // ---------------------------------------------------------------------------
+    // Analytics
+    // ---------------------------------------------------------------------------
+    // Analytics services to add to your app pages. Nothing is added until you uncomment one: delete the
+    // "//" at the start of its line. Only Cabin is currently supported; no other analytics services are.
+    // Admin tools and local testing (localhost) are never tracked. Costs no Worker requests.
+    "ANALYTICS": {
+      // "cabin": { "customDomain": "" },   // Cabin (https://withcabin.com): add your domain in your Cabin dashboard first.
+      //
+      // Leave "customDomain" as "" unless you use Cabin's "Bypass Ad-Blockers" feature (Plus or Scale plans),
+      // which loads Cabin's script from a subdomain of yours that ad-blockers don't recognise. Only once that
+      // subdomain is set up (see README, "Getting past ad-blockers") put it here, e.g. "cabin.yourdomain.com":
+      // before then, Cabin's script can't load and nothing is recorded.
+      // Cabin records page paths only, so APEX session IDs aren't recorded.
+    }
+  }
+}

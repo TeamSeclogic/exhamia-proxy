@@ -1,0 +1,79 @@
+{
+  "name": "exhamia-proxy",
+  "version": "26.2.1",
+  "private": true,
+  "license": "Apache-2.0",
+  "author": "Pretius Limited",
+  "contributors": [
+    {
+      "name": "Matt Mulvaney",
+      "url": "https://www.linkedin.com/in/matt-mulvaney-541a659"
+    }
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pretius/pretius-ords-cf-proxy.git"
+  },
+  "homepage": "https://github.com/pretius/pretius-ords-cf-proxy#readme",
+  "bugs": "https://github.com/pretius/pretius-ords-cf-proxy/issues",
+  "description": "Cloudflare Worker reverse proxy in front of ORDS on Oracle Autonomous Database",
+  "type": "module",
+  "engines": {
+    "node": "^22.23.4 || ^24.22.1 || >=26.12.1"
+  },
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "tail": "wrangler tail",
+    "dev:local": "wrangler dev -c wrangler.local.jsonc",
+    "deploy:local": "wrangler deploy -c wrangler.local.jsonc",
+    "tail:local": "wrangler tail -c wrangler.local.jsonc",
+    "dev:multi:local": "wrangler dev -c wrangler.multi.local.jsonc",
+    "deploy:multi:local": "wrangler deploy -c wrangler.multi.local.jsonc",
+    "tail:multi:local": "wrangler tail -c wrangler.multi.local.jsonc",
+    "undeploy": "node scripts/undeploy.js",
+    "undeploy:local": "node scripts/undeploy.js -c wrangler.local.jsonc",
+    "undeploy:multi:local": "node scripts/undeploy.js -c wrangler.multi.local.jsonc",
+    "test": "node --test \"test/*.test.js\"",
+    "test:live": "node scripts/live-check.js",
+    "usage": "node scripts/usage.js",
+    "probe:partial-upload": "node scripts/probe-partial-body.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "ORIGIN_HOST": {
+        "description": "**Required.** Your Oracle Autonomous Database's ORDS hostname, e.g. `abc123-mydb.adb.eu-frankfurt-1.oraclecloudapps.com`. In the OCI console open your database, then **Tool configuration**, and copy the host part of the **Oracle APEX** or **ORDS** public URL (no `https://`, no `/ords`). Also put it in `wrangler.jsonc` in your copy of the project, so later redeploys keep it."
+      },
+      "ROOT_REDIRECT": {
+        "description": "Where visitors go when they open just your domain. Keep `/ords/` (the ORDS landing page) for now; once you know your app's address, enter it to open your app directly, e.g. `/ords/r/myworkspace/myapp/home`."
+      },
+      "REDIRECTS": {
+        "description": "Optional short addresses, e.g. `/login` or `/help`, that send visitors to an APEX page. Leave empty for none. To add some, enter them like `{\"/login\":\"/ords/r/myworkspace/myapp/login\",\"/help\":\"/ords/r/myworkspace/myapp/help\"}` (see the README, \"Short addresses\"). The bare address is set by ROOT_REDIRECT, not here."
+      },
+      "REWRITE_PAGE_LINKS": {
+        "description": "Keeps visitors on your domain by rewriting Oracle-hostname links inside pages. **Leave as `true`.**"
+      },
+      "USE_ORACLE_CDN": {
+        "description": "Loads APEX's own CSS/JS/images from Oracle's free CDN, saving most of your daily Worker requests. **Leave as `true`.**"
+      },
+      "ERROR_PAGE": {
+        "description": "What visitors see while your database can't be reached (e.g. an Always Free database that has stopped itself): a \"Temporarily unavailable\" page that retries by itself. Leave as `true` for the standard message, type your own message to replace it, or `false` for none."
+      },
+      "MAINTENANCE": {
+        "description": "Maintenance mode, e.g. while you upgrade APEX: everyone sees a \"Down for maintenance\" page and your database isn't contacted. **Leave as `false`** (normal). Set to `true` for the standard message, or type your own, e.g. `Upgrading APEX, back by 3pm`."
+      },
+      "BLOCK_PATHS": {
+        "description": "Hides admin tools (App Builder, Database Actions...) on your domain; you keep using them on your `oraclecloudapps.com` address. **Recommended:** enter `/ords/r/apex, /ords/apex, /ords/apex_admin, /ords/sql-developer, /ords/*/_sdw, /ords/_, /ords/*/_, /ords/*/sign-in, /ords/*/soda, /adb, /graphstudio, /oml, /omlusers` (if `/ords/_` is included, change ROOT_REDIRECT away from `/ords/`). Leave empty to hide nothing."
+      },
+      "ALLOW_PATHS": {
+        "description": "Only serve these apps and APIs on your domain; everything else returns Not found. For each APEX app enter its address **and** its number, e.g. `/ords/r/myworkspace/myapp, /ords/r/myworkspace/100`. Leave empty to serve everything (apart from BLOCK_PATHS)."
+      },
+      "ANALYTICS": {
+        "description": "Enter `cabin` to add [Cabin](https://withcabin.com) analytics to your app pages (add your domain in Cabin first). Leave empty for none. Cabin is the only analytics service supported. To load Cabin from your own subdomain (past ad-blockers; Cabin Plus/Scale plans), enter `{\"cabin\":{\"customDomain\":\"cabin.yourdomain.com\"}}` instead (see the README)."
+      }
+    }
+  }
+}

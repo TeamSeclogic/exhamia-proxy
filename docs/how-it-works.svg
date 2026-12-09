@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-labelledby="title desc">
+  <title id="title">How pretius-ords-cf-proxy works</title>
+  <desc id="desc">A visitor's browser talks to your domain. A Cloudflare Worker passes each request to the ORDS built into your Oracle Autonomous Database, and fixes the response on the way back so visitors stay on your domain. APEX's own static files can come straight from Oracle's CDN.</desc>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#57606a"/>
+    </marker>
+    <marker id="arrow-cdn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#8c959f"/>
+    </marker>
+  </defs>
+
+  <!-- Card background (keeps the diagram readable in GitHub's dark mode too) -->
+  <rect x="1" y="1" width="958" height="498" rx="14" fill="#ffffff" stroke="#d0d7de"/>
+
+  <!-- Oracle CDN (optional) -->
+  <rect x="30" y="28" width="210" height="62" rx="10" fill="#f6f8fa" stroke="#8c959f" stroke-dasharray="6 4"/>
+  <text x="135" y="54" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2328">Oracle's CDN</text>
+  <text x="135" y="74" text-anchor="middle" font-size="12.5" fill="#57606a">static.oracle.com</text>
+  <line x1="135" y1="168" x2="135" y2="96" stroke="#8c959f" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow-cdn)"/>
+  <text x="150" y="120" font-size="12.5" fill="#57606a">APEX's own CSS, JavaScript and images,</text>
+  <text x="150" y="137" font-size="12.5" fill="#57606a">fetched directly (USE_ORACLE_CDN, optional)</text>
+
+  <!-- Visitor's browser -->
+  <rect x="30" y="170" width="210" height="130" rx="12" fill="#ffffff" stroke="#57606a" stroke-width="1.5"/>
+  <rect x="30" y="170" width="210" height="26" rx="12" fill="#eaeef2"/>
+  <rect x="30" y="184" width="210" height="12" fill="#eaeef2"/>
+  <circle cx="46" cy="183" r="4" fill="#ff5f57"/><circle cx="59" cy="183" r="4" fill="#febc2e"/><circle cx="72" cy="183" r="4" fill="#28c840"/>
+  <text x="135" y="232" text-anchor="middle" font-size="16" font-weight="600" fill="#1f2328">Visitor's browser</text>
+  <rect x="48" y="248" width="174" height="28" rx="14" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="135" y="267" text-anchor="middle" font-size="13" fill="#1f2328">🔒 apex.yourdomain.com</text>
+
+  <!-- Cloudflare Worker -->
+  <rect x="375" y="150" width="230" height="170" rx="12" fill="#fff4ea" stroke="#f38020" stroke-width="2"/>
+  <text x="490" y="186" text-anchor="middle" font-size="17" font-weight="700" fill="#1f2328">Cloudflare Worker</text>
+  <text x="490" y="208" text-anchor="middle" font-size="13" fill="#9a4b00">pretius-ords-cf-proxy</text>
+  <line x1="400" y1="224" x2="580" y2="224" stroke="#f8c9a0"/>
+  <text x="490" y="248" text-anchor="middle" font-size="13" fill="#57606a">Runs on Cloudflare's network</text>
+  <text x="490" y="268" text-anchor="middle" font-size="13" fill="#57606a">No server, nothing to install</text>
+  <text x="490" y="288" text-anchor="middle" font-size="13" fill="#57606a">Free plan or $5/month</text>
+
+  <!-- Oracle Autonomous Database -->
+  <rect x="740" y="170" width="190" height="130" rx="12" fill="#fdf0ef" stroke="#c74634" stroke-width="2"/>
+  <text x="835" y="204" text-anchor="middle" font-size="16" font-weight="700" fill="#1f2328">Autonomous</text>
+  <text x="835" y="224" text-anchor="middle" font-size="16" font-weight="700" fill="#1f2328">Database</text>
+  <text x="835" y="248" text-anchor="middle" font-size="13" fill="#57606a">ORDS + APEX (built in)</text>
+  <text x="835" y="276" text-anchor="middle" font-size="11.5" fill="#8c959f">…oraclecloudapps.com</text>
+
+  <!-- Browser <-> Worker -->
+  <line x1="244" y1="215" x2="369" y2="215" stroke="#57606a" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="306" y="205" text-anchor="middle" font-size="12.5" fill="#1f2328">request</text>
+  <line x1="371" y1="258" x2="246" y2="258" stroke="#57606a" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="306" y="278" text-anchor="middle" font-size="12.5" fill="#1f2328">fixed response</text>
+
+  <!-- Worker <-> Database -->
+  <line x1="609" y1="215" x2="734" y2="215" stroke="#57606a" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="672" y="205" text-anchor="middle" font-size="12.5" fill="#1f2328">request</text>
+  <line x1="736" y1="258" x2="611" y2="258" stroke="#57606a" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="672" y="278" text-anchor="middle" font-size="12.5" fill="#1f2328">response</text>
+
+  <!-- On the way in -->
+  <rect x="30" y="345" width="440" height="128" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="48" y="372" font-size="14" font-weight="700" fill="#1f2328">→ On the way in</text>
+  <text x="48" y="397" font-size="13" fill="#1f2328">•  Unencrypted http:// visits redirected to https://</text>
+  <text x="48" y="418" font-size="13" fill="#1f2328">•  Admin tools and database sign-ins hidden (BLOCK_PATHS)</text>
+  <text x="48" y="439" font-size="13" fill="#1f2328">•  Your sign-in forms passed as same-site, so ORDS accepts them</text>
+  <text x="48" y="460" font-size="13" fill="#1f2328">•  Forwarded to your database's Oracle address</text>
+
+  <!-- On the way back -->
+  <rect x="490" y="345" width="440" height="128" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="508" y="372" font-size="14" font-weight="700" fill="#1f2328">← On the way back</text>
+  <text x="508" y="397" font-size="13" fill="#1f2328">•  Redirects and links: Oracle address → your domain</text>
+  <text x="508" y="418" font-size="13" fill="#1f2328">•  Login cookies kept on your domain</text>
+  <text x="508" y="439" font-size="13" fill="#1f2328">•  APEX file links pointed at Oracle's CDN (optional)</text>
+  <text x="508" y="460" font-size="13" fill="#1f2328">•  Browsers told to always use https:// from now on</text>
+</svg>

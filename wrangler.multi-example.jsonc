@@ -1,0 +1,76 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "pretius-ords-cf-proxy",
+  "main": "src/index.js",
+  "compatibility_date": "2026-10-01",
+  // Dashboard logs: the Worker's own lines only, not every request (whose URLs include APEX session IDs).
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
+
+  // Local testing ("npx wrangler dev --env <name>") runs at http://localhost:8799. "host" must match "port",
+  // or with custom domains configured, local testing acts as if it were your real domain and breaks.
+  "dev": { "port": 8799, "host": "localhost:8799" },
+
+  // Each environment is a separate Worker with its own address ("routes") and settings ("vars"),
+  // including its own ORIGIN_HOST (database hostname). Several Workers can use the same database.
+  //
+  // Settings in "vars" are NOT copied from the top level: every environment must list all eight below.
+  // Optional ones (REDIRECTS, MAINTENANCE...) too, wherever you want them: dashboard-app shows REDIRECTS.
+  // "routes" IS copied, so every environment must set its own.
+
+  // Top level = the default Worker, deployed with "npx wrangler deploy".
+  "routes": [{ "pattern": "apex.example.com", "custom_domain": true }],
+  // Switch off the free *.workers.dev addresses once your custom domains work, so there's only one way in:
+  // Cloudflare security rules (WAF, rate limiting, Access) don't cover workers.dev. Applies to every
+  // environment unless one sets its own. "preview_urls" are workers.dev addresses for each uploaded version:
+  // switch them off too, or each one is another way in. Uncomment both lines together.
+  // "workers_dev": false,
+  // "preview_urls": false,
+  "vars": {
+    "ORIGIN_HOST": "main-db.adb.eu-frankfurt-1.oraclecloudapps.com",
+    "ROOT_REDIRECT": "/ords/r/myworkspace/myapp/home",
+    "REWRITE_PAGE_LINKS": true,
+    "USE_ORACLE_CDN": true,
+    "ERROR_PAGE": true,
+    "ANALYTICS": {},
+    "BLOCK_PATHS": ["/ords/r/apex", "/ords/apex", "/ords/apex_admin", "/ords/sql-developer", "/ords/*/_sdw", "/ords/_", "/ords/*/_", "/ords/*/sign-in", "/ords/*/soda", "/adb", "/graphstudio", "/oml", "/omlusers"],
+    "ALLOW_PATHS": []
+  },
+
+  "env": {
+    // Deployed with "npx wrangler deploy --env dashboard-app" as the Worker "pretius-ords-cf-proxy-dashboard-app".
+    // Counts visitors with Cabin analytics, and serves only the dashboard app (number 200), nothing else.
+    "dashboard-app": {
+      "routes": [{ "pattern": "dashboard.example.com", "custom_domain": true }],
+      "vars": {
+        "ORIGIN_HOST": "main-db.adb.eu-frankfurt-1.oraclecloudapps.com",
+        "ROOT_REDIRECT": "/ords/r/myworkspace/dashboard/home",
+        // Short addresses, e.g. dashboard.example.com/login (see README, "Short addresses").
+        "REDIRECTS": {
+          "/login": "/ords/r/myworkspace/dashboard/login",
+          "/help": "/ords/r/myworkspace/dashboard/help"
+        },
+        "REWRITE_PAGE_LINKS": true,
+        "USE_ORACLE_CDN": true,
+        "ERROR_PAGE": true,
+        // customDomain stays "" unless you use Cabin's "Bypass Ad-Blockers" feature (see README).
+        "ANALYTICS": { "cabin": { "customDomain": "" } },
+        "BLOCK_PATHS": ["/ords/r/apex", "/ords/apex", "/ords/apex_admin", "/ords/sql-developer", "/ords/*/_sdw", "/ords/_", "/ords/*/_", "/ords/*/sign-in", "/ords/*/soda", "/adb", "/graphstudio", "/oml", "/omlusers"],
+        "ALLOW_PATHS": ["/ords/r/myworkspace/dashboard", "/ords/r/myworkspace/200"]
+      }
+    },
+    // Deployed with "npx wrangler deploy --env reports-app" as the Worker "pretius-ords-cf-proxy-reports-app".
+    "reports-app": {
+      "routes": [{ "pattern": "reports.example.com", "custom_domain": true }],
+      "vars": {
+        "ORIGIN_HOST": "reports-db.adb.us-ashburn-1.oraclecloudapps.com",
+        "ROOT_REDIRECT": "/ords/r/myworkspace/reports/home",
+        "REWRITE_PAGE_LINKS": true,
+        "USE_ORACLE_CDN": true,
+        "ERROR_PAGE": true,
+        "ANALYTICS": {},
+        "BLOCK_PATHS": ["/ords/r/apex", "/ords/apex", "/ords/apex_admin", "/ords/sql-developer", "/ords/*/_sdw", "/ords/_", "/ords/*/_", "/ords/*/sign-in", "/ords/*/soda", "/adb", "/graphstudio", "/oml", "/omlusers"],
+        "ALLOW_PATHS": []
+      }
+    }
+  }
+}
